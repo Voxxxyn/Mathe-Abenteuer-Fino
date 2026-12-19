@@ -2,7 +2,8 @@
 (function (root) {
   "use strict";
   const VERSION = typeof module !== "undefined" ? (require("./version.js"), globalThis.FINO_VERSION) : root.FINO_VERSION;
-  const STORAGE = { current: "funkelpfad-v2", legacy: "funkelpfad-v1", backup: "funkelpfad-v1-backup-before-v2", importBackup: "funkelpfad-backup-before-import" };
+  const Market = typeof module !== "undefined" ? require("./market.js") : root.Market;
+  const STORAGE = { beforeMarket: "funkelpfad-v2-backup-before-2.1", current: "funkelpfad-v2", legacy: "funkelpfad-v1", backup: "funkelpfad-v1-backup-before-v2", importBackup: "funkelpfad-backup-before-import" };
   const defaults = {
     area: "arithmetic",
     mul: true,
@@ -186,6 +187,7 @@
         if (validProfile(key) && Number.isFinite(value) && value > 0 && value <= 1e12) s.training.records[key] = value;
       if (validSummary(t.last)) s.training.last = JSON.parse(JSON.stringify(t.last));
     }
+    if (raw.version === 2 && Market.valid(raw.market)) s.market = JSON.parse(JSON.stringify(raw.market));
     return s;
   }
   const finite = (n, min, max) => Number.isFinite(n) && n >= min && n <= max ? n : 0;
@@ -478,6 +480,10 @@
     if (raw.training?.last) shape(raw.training.last,["profile","mode","elapsed","correct","attempts","best","errors"]);
     if (raw.version === 2 && (!raw.training || raw.training.tempoRounds > raw.training.rounds || !equal(raw.training,result.training))) throw Error("Ungültige Trainingsstatistik.");
     const allowed = ["version","points","streak","best","completed","items","stats","settings","session","training"];
+    if ("market" in raw) {
+      if (!result.market) throw Error("Ungültiger Marktplatz-Spielstand.");
+      allowed.push("market");
+    }
     if (Object.keys(raw).some(k => !allowed.includes(k))) throw Error("Unbekannte Spielstandfelder.");
     if (raw.version === 1 && result.session) {
       const old = result.session;
@@ -488,12 +494,17 @@
     }
     return result;
   }
-  function load(storage) {
+  function load(storage, backupMarket = false) {
     const current = storage.getItem(STORAGE.current);
     if (current !== null) {
       const raw = JSON.parse(current);
       if (raw.version !== 2) throw Error("Unbekanntes V2-Speicherformat.");
-      return {state: validate(raw), migrated: false};
+      const state = validate(raw);
+      if (backupMarket && !raw.market && storage.getItem(STORAGE.beforeMarket) === null) {
+        try { storage.setItem(STORAGE.beforeMarket, current); }
+        catch (error) { error.state = state; throw error; }
+      }
+      return {state, migrated: false};
     }
     const legacy = storage.getItem(STORAGE.legacy);
     if (legacy === null) return {state: fresh(), migrated: false};

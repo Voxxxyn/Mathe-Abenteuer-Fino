@@ -19,7 +19,7 @@ let state = M.fresh(),
   pendingTraining = null,
   pendingImport = null;
 try {
-  state = M.load(localStorage).state;
+  state = M.load(localStorage, true).state;
 } catch (e) {
   if (e.state) state = e.state;
   storageFailed = true;
@@ -95,8 +95,9 @@ function applyTheme() {
 }
 colorScheme?.addEventListener("change", applyTheme);
 function updateHeader() {
+  document.querySelector('[data-nav="market"]').setAttribute("aria-pressed", String(["market","station"].includes(view)));
   applyTheme();
-  document.querySelectorAll("[data-area]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.area === state.settings.area)));
+  document.querySelectorAll("[data-area]").forEach(b => b.setAttribute("aria-pressed", String(!["market","station"].includes(view) && b.dataset.area === state.settings.area)));
   document.querySelector("#points").textContent =
     state.points.toLocaleString("de-DE");
   document.body.classList.toggle("reduced", !state.settings.motion);
@@ -111,6 +112,8 @@ function updateHeader() {
     );
 }
 function go(next) {
+  stopReading();
+  if (next === "market") station = null;
   if (["play", "rows"].includes(view) && state.session) { if (syncClock()) return; save(); }
   clockMark = null;
   view = next;
@@ -133,11 +136,12 @@ function render() {
   else if (view === "parents") parents();
   else if (view === "training") training();
   else if (view === "rows") rows();
+  else if (["market","station"].includes(view)) marketView();
 }
 function home() {
   const w = M.worlds[unlocked()],
     n = Math.min(count(), 14);
-  main.innerHTML = `<section class="welcome-line"><span class="eyebrow">KLEINE SCHRITTE. GROSSE ABENTEUER.</span><span class="small-tag">Für kleine Entdecker · Mathe bis 100</span></section><section class="hero"><div class="hero-copy"><span class="pill">✦ Rechnen kann ein Abenteuer sein</span><h1>Ein bisschen Mathe.<br>Ganz viel <em>Magie.</em></h1><p>Entdecke mit Fino neue Welten,<br>knacke Rechenrätsel und finde deine Schätze.</p>${button(state.session ? "Abenteuer fortsetzen <span>→</span>" : count() === 15 ? "Noch eine Runde spielen <span>→</span>" : "Los geht’s, Fino! <span>→</span>", "continue")}<div class="hero-note"><span class="tiny-fox">✧</span> ${state.settings.tempo === "off" ? "In deinem Tempo. Ohne Zeitdruck." : "In deinem Tempo. Dein Tempo-Training wartet."}</div></div><div class="hero-art"><img class="landscape" src="assets/world-${unlocked()}.svg" alt="Ein geschwungener Weg durch ${w.name}"><span class="art-label">DEINE REISE BEGINNT HIER</span><div class="speech">Komm, wir entdecken<br>deine Superkraft!</div>${fox("hero-fox")}<span class="floating-star s1">✦</span><span class="floating-star s2">✧</span></div></section><section class="stats-strip" aria-label="Dein Fortschritt"><div><span class="stat-icon gold">✦</span><span><b>${starCount()} Sterne</b><small>Jeder Schritt zählt</small></span></div><div><span class="stat-icon mint">⚑</span><span><b>${count()} von 15 Leveln</b><small>Deine Entdeckungsreise</small></span></div><div><span class="stat-icon peach">◇</span><span><b>${state.items.length} Schätze</b><small>Ganz allein verdient</small></span></div><div><span class="stat-icon lilac">ϟ</span><span><b>${state.best} in Folge</b><small>Deine beste Serie</small></span></div></section><section class="section-heading"><div><span class="eyebrow">DEINE ABENTEUERKARTE</span><h2>Fünf Welten. Unzählige Aha-Momente.</h2></div>${button("Karte entdecken →", "map", "text-button")}</section><div class="world-grid">${M.worlds.map((w, i) => worldCard(w, i)).join("")}</div><div class="bottom-note"><span>♡</span> Ein sicherer Ort zum Lernen. Ohne Werbung. Ohne Anmeldung.</div>`;
+  main.innerHTML = `${marketDoors()}<section class="welcome-line"><span class="eyebrow">KLEINE SCHRITTE. GROSSE ABENTEUER.</span><span class="small-tag">Abenteuerkarte · Mathe bis 100</span></section><section class="hero"><div class="hero-copy"><span class="pill">✦ Rechnen kann ein Abenteuer sein</span><h1>Ein bisschen Mathe.<br>Ganz viel <em>Magie.</em></h1><p>Entdecke mit Fino neue Welten,<br>knacke Rechenrätsel und finde deine Schätze.</p>${button(state.session ? "Abenteuer fortsetzen <span>→</span>" : count() === 15 ? "Noch eine Runde spielen <span>→</span>" : "Los geht’s, Fino! <span>→</span>", "continue")}<div class="hero-note"><span class="tiny-fox">✧</span> ${state.settings.tempo === "off" ? "In deinem Tempo. Ohne Zeitdruck." : "In deinem Tempo. Dein Tempo-Training wartet."}</div></div><div class="hero-art"><img class="landscape" src="assets/world-${unlocked()}.svg" alt="Ein geschwungener Weg durch ${w.name}"><span class="art-label">DEINE REISE BEGINNT HIER</span><div class="speech">Komm, wir entdecken<br>deine Superkraft!</div>${fox("hero-fox")}<span class="floating-star s1">✦</span><span class="floating-star s2">✧</span></div></section><section class="stats-strip" aria-label="Dein Fortschritt"><div><span class="stat-icon gold">✦</span><span><b>${starCount()} Sterne</b><small>Jeder Schritt zählt</small></span></div><div><span class="stat-icon mint">⚑</span><span><b>${count()} von 15 Leveln</b><small>Deine Entdeckungsreise</small></span></div><div><span class="stat-icon peach">◇</span><span><b>${state.items.length} Schätze</b><small>Ganz allein verdient</small></span></div><div><span class="stat-icon lilac">ϟ</span><span><b>${state.best} in Folge</b><small>Deine beste Serie</small></span></div></section><section class="section-heading"><div><span class="eyebrow">DEINE ABENTEUERKARTE</span><h2>Fünf Welten. Unzählige Aha-Momente.</h2></div>${button("Karte entdecken →", "map", "text-button")}</section><div class="world-grid">${M.worlds.map((w, i) => worldCard(w, i)).join("")}</div><div class="bottom-note"><span>♡</span> Ein sicherer Ort zum Lernen. Ohne Werbung. Ohne Anmeldung.</div>`;
 }
 function worldCard(w, i) {
   const available = i <= unlocked(),
@@ -397,6 +401,18 @@ function settings(form) {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
+  if (b.dataset.station !== undefined) {
+    station = Number(b.dataset.station);
+    state.market ??= Market.fresh();
+    save();
+    go("station");
+    readQuestion();
+    return;
+  }
+  if (b.dataset.nav === "market") {
+    state.market ??= Market.fresh();
+    save();
+  }
   if (b.dataset.area) {
     state.settings.area = b.dataset.area;
     save(); go(b.dataset.area === "tables" ? "training" : "home"); return;
@@ -410,6 +426,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (b.id === "parent") {
+    stopReading();
     gate();
     return;
   }
@@ -555,7 +572,7 @@ document.querySelector(".brand").addEventListener("click", (e) => {
 });
 window.addEventListener("pagehide", () => { save(); clockMark = null; });
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { save(); clockMark = null; }
+  if (document.hidden) { stopReading(); save(); clockMark = null; }
   else { started = performance.now(); clockMark = performance.now(); }
 });
 dialog.addEventListener("close", () => { clockMark = performance.now(); pendingImport = null; });
@@ -678,7 +695,7 @@ function typeSolved(op) {
 }
 function trainingStats() {
   const totalSeconds = Object.values(state.stats.types).reduce((n,s)=>n+(s.seconds||0),0), measured = Object.values(state.stats.types).filter(s=>s.seconds!==undefined).reduce((n,s)=>n+s.timedAttempts,0);
-  return `<h3>Deine Malreihen</h3><div class="table-statistics">${Array.from({length:10},(_,i)=>i+1).map(row=>{
+  return `${marketStats()}<h3>Deine Malreihen</h3><div class="table-statistics">${Array.from({length:10},(_,i)=>i+1).map(row=>{
     const types = ["mul","div"].map(op=>state.stats.types[`${op}-row-${row}`]).filter(Boolean), attempts = types.reduce((n,s)=>n+s.attempts,0), errors = types.reduce((n,s)=>n+s.errors,0), seconds=types.reduce((n,s)=>n+(s.seconds||0),0), timed=types.reduce((n,s)=>n+(s.timedAttempts||0),0);
     return `<p>${row}er-Reihe <b>${attempts-errors} gelöst · ${errors} Fehlversuche${timed?" · Ø "+(seconds/timed).toFixed(1)+" s":""}</b></p>`;
   }).join("")}</div><p class="small muted">Ø Bearbeitungszeit pro gemessenem Versuch: ${measured?(totalSeconds/measured).toFixed(1)+" s":"–"}. Frühere V1-Zeiten wurden nicht erfasst. Pausen werden abgezogen.</p><h3>Persönliche Bestzeiten</h3>${Object.entries(state.training.records).map(([key,value])=>{
@@ -708,7 +725,7 @@ async function offlineSetup() {
               '<button class="text-button" id="update-app">Neue Version · jetzt laden</button>';
             document.querySelector("#update-app").onclick = () => {
               save();
-              worker.postMessage({ type: "SKIP_WAITING" });
+              if (!storageFailed) worker.postMessage({ type: "SKIP_WAITING" });
             };
           }
         });
@@ -718,7 +735,7 @@ async function offlineSetup() {
         '<button class="text-button" id="update-app">Neue Version · jetzt laden</button>';
       document.querySelector("#update-app").onclick = () => {
         save();
-        reg.waiting.postMessage({ type: "SKIP_WAITING" });
+        if (!storageFailed) reg.waiting.postMessage({ type: "SKIP_WAITING" });
       };
     }
     let reloading = false;
@@ -733,6 +750,178 @@ async function offlineSetup() {
     label.textContent =
       "○ Offline-Speicher noch nicht bereit · online neu laden";
   }
+}
+
+// Finos Marktplatz
+let station = null;
+function marketDoors() {
+  const labels = ["Bis 1.000", "Bis 1.000 €", "Schritt für Schritt"];
+  return `<section class="bazaar" aria-label="Finos Marktplatz">
+ <div class="market-title"><div><span class="eyebrow">NEUE WELT · 3. KLASSE</span><h2>Finos Marktplatz</h2>Wähle deinen Stand. Du kannst überall anfangen!</div>${fox()}</div>
+ <div class="stands">${Market.titles.map((title, i) => `<button data-station="${i}"><strong>${title} →</strong><span>${labels[i]} · ${state.market?.lanes[i].done || 0} gelöst</span></button>`).join("")}</div></section>`;
+}
+function marketStats() {
+  return state.market
+    ? `<h3>Finos Marktplatz</h3>${state.market.lanes.map((lane, i) => `<p>${Market.titles[i]} · ${lane.done} gelöst · ${lane.wrong} Fehlversuche</p>`).join("")}<small>Diese Aufgaben zählen separat.</small>`
+    : "";
+}
+function stopReading() {
+  try {
+    window.speechSynthesis?.cancel();
+  } catch {}
+}
+function speak(text) {
+  if (!state.market?.speech) return;
+  const warn = () => {
+    const el = document.querySelector("#voice-note");
+    if (el)
+      el.textContent =
+        "Keine deutsche Stimme verfügbar. Du kannst ohne Stimme weiterspielen.";
+  };
+  try {
+    stopReading();
+    const voices = window.speechSynthesis
+      .getVoices()
+      .filter((v) => v.localService === true && /^de(-|_|$)/i.test(v.lang));
+    const voice =
+      voices.find((v) => /premium|enhanced|erweitert|natural/i.test(v.name)) ||
+      voices.find((v) => v.default) ||
+      voices[0];
+    if (!voice) return warn();
+    const line = new SpeechSynthesisUtterance(
+      text
+        .replace(
+          /(\d+),(\d\d) €/g,
+          (_, e, c) =>
+            Number(e) +
+            " Euro" +
+            (Number(c) ? " und " + Number(c) + " Cent" : ""),
+        )
+        .replaceAll("−", " minus ")
+        .replaceAll("+", " plus ")
+        .replace("= ?", " ist wie viel?"),
+    );
+    line.voice = voice;
+    line.lang = voice.lang;
+    line.rate = 0.94;
+    line.onerror = (e) => {
+      if (!["canceled", "interrupted"].includes(e.error)) warn();
+    };
+    window.speechSynthesis.speak(line);
+  } catch {
+    warn();
+  }
+}
+function readStep(s) {
+  return s.suffix ? s.label + " … " + s.suffix : s.label;
+}
+function readQuestion() {
+  const lane = state.market.lanes[station],
+    q = Market.question(station, lane);
+  speak(q.text + (station === 2 ? " " + readStep(q.steps[lane.step]) : ""));
+}
+function marketView(message = "") {
+  if (station === null) {
+    main.innerHTML = marketDoors();
+    return;
+  }
+  const lane = state.market.lanes[station],
+    q = Market.question(station, lane),
+    s = q.steps[lane.step],
+    on = state.market.speech;
+  main.innerHTML = `<section class="panel booth">
+ <div class="market-bar"><button class="text-button" data-nav="market">← Finos Marktplatz</button>
+ <button id="speech" class="secondary" aria-pressed="${on}">Stimme ${on ? "an" : "aus"}</button>${on ? '<button class="secondary" id="repeat">Vorlesen</button>' : ""}</div>
+ <small id="voice-note" role="status"></small>
+ <div class="market-title"><div><span class="eyebrow">${Market.titles[station]} · ${lane.done} gelöst</span><h2>${station === 2 ? q.title : station === 1 ? "Rechnen mit Geld" : "Rechnen bis 1.000"}</h2></div>${fox()}</div>
+ <p class="${station === 2 ? "story" : "sum"}">${q.text}</p>
+ ${q.steps
+   .slice(0, lane.step)
+   .map(
+     (t) =>
+       `<div>✓ ${t.label} <b>${t.unit === "€" ? Market.euro(t.answer) : t.answer}</b>${t.suffix}</div>`,
+   )
+   .join("")}
+ <form id="booth-form"><b>Schritt ${lane.step + 1} von ${q.steps.length}</b>
+ <div class="market-bar"><label for="amount">${s.label}</label>
+ ${
+   s.unit === "yes"
+     ? '<button class="primary" value="Ja">Ja</button><button class="secondary" value="Nein">Nein</button>'
+     : `<input id="amount" required maxlength="${s.unit === "€" ? 7 : 4}" autocomplete="off" inputmode="${s.unit === "€" ? "decimal" : "numeric"}" placeholder="${s.unit === "€" ? "0,00" : "?"}">${s.unit === "€" ? "€" : ""}${s.suffix}<button class="primary">Prüfen ✓</button>`
+ }</div></form>
+ <p id="market-message" role="status">${message}</p>
+ ${state.settings.hints ? `<details><summary>Tipp von Fino</summary>${s.hint}</details>` : ""}</section>`;
+  const repeat = main.querySelector("#repeat");
+  if (repeat) repeat.onclick = readQuestion;
+  main.querySelector("#speech").onclick = () => {
+    const typed = main.querySelector("#amount")?.value;
+    state.market.speech = !on;
+    stopReading();
+    save();
+    marketView();
+    if (typed) main.querySelector("#amount").value = typed;
+    readQuestion();
+  };
+  main.querySelector("form").onsubmit = (e) => {
+    e.preventDefault();
+    const input = main.querySelector("#amount"),
+      value = Market.parse(input?.value ?? e.submitter.value, s.unit);
+    const msg = main.querySelector("#market-message");
+    if (value === null) {
+      msg.textContent =
+        s.unit === "€"
+          ? "Schreib den Betrag zum Beispiel so: 2,50"
+          : "Gib eine ganze Zahl ein.";
+      return;
+    }
+    if (value !== s.answer) {
+      lane.wrong++;
+      save();
+      sound("error");
+      msg.textContent = "Versuch es noch einmal.";
+      speak(msg.textContent);
+      input?.select();
+      return;
+    }
+    lane.step++;
+    if (lane.step < q.steps.length) {
+      save();
+      sound("ok");
+      marketView("Richtig! Weiter geht’s.");
+      speak("Richtig! " + readStep(q.steps[lane.step]));
+      main.querySelector("#amount")?.focus();
+      return;
+    }
+    lane.step = 0;
+    lane.done++;
+    state.points += 10;
+    save();
+    updateHeader();
+    sound("bonus");
+    const answer =
+      s.unit === "yes"
+        ? value
+          ? "Ja, das Geld reicht."
+          : "Nein, das Geld reicht nicht."
+        : s.label + " " + (s.unit === "€" ? Market.euro(value) : value) + s.suffix + ".";
+    main.querySelector("form").remove();
+    main.querySelector("details")?.remove();
+    main.querySelector(".market-bar").innerHTML =
+      '<button class="text-button" data-nav="market">← Finos Marktplatz</button>';
+    msg.textContent = "Geschafft! " + answer + " ✦ +10 Punkte";
+    msg.insertAdjacentHTML(
+      "afterend",
+      '<button class="primary" id="more">Nächste Aufgabe →</button>',
+    );
+    const more = main.querySelector("#more");
+    more.onclick = () => {
+      marketView();
+      readQuestion();
+      window.scrollTo(0, 0);
+    };
+    more.focus();
+    speak("Prima, das hast du geschafft! " + answer);
+  };
 }
 render();
 storageNotice();

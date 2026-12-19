@@ -21,6 +21,7 @@ w.HTMLDialogElement.prototype.close = function () {
 const errors = [];
 w.addEventListener("error", (e) => errors.push(e.message));
 w.eval(fs.readFileSync(path.join(dir, "version.js"), "utf8"));
+w.eval(fs.readFileSync(path.join(dir, "market.js"), "utf8"));
 w.eval(fs.readFileSync(path.join(dir, "core.js"), "utf8"));
 w.eval(fs.readFileSync(path.join(dir, "app.js"), "utf8"));
 let checks = 0;

@@ -2,6 +2,25 @@
 
 Eine vollständige, lokal arbeitende Mathe-App für Grundschulkinder. Fino, der Fuchs, begleitet das Kind durch fünf Welten mit je drei Leveln. Die App funktioniert ohne Konto, Werbung, externe Fonts, Bibliotheken oder APIs. Alle Illustrationen und Icons sind eigens für dieses Projekt erstellt. Sounds entstehen lokal über die Web Audio API.
 
+## Version 2.1.0 · Finos Marktplatz
+
+Alle drei Stände stehen direkt auf der Startseite bereit. „Plus & Minus“ geht bis 1.000, „Euro & Cent“ bis 1.000 € und „Geldgeschichten“ führt in mehreren Schritten durch fünf wechselnde Alltagssituationen. Jede fertige Aufgabe bringt 10 Punkte. Die Stände sind zeitfrei und haben eigene Zähler im Elternbereich. Die bisherige Runde bleibt beim Üben erhalten.
+
+„Stimme aus“ schaltet auf Wunsch das Vorlesen und Lob im Marktplatz ein. Nur vom Browser als lokal gemeldete deutsche Stimmen kommen infrage. Die Qualität hängt vom Gerät ab. Ohne passende Stimme bleiben die Texte und die bisherigen Töne verfügbar.
+
+Beim ersten Öffnen mit vorhandenem gültigem V2-Stand ohne Marktplatz wird der Originaltext einmal unter `funkelpfad-v2-backup-before-2.1` gesichert. Bei Fehlern blockiert die App das Speichern. Der bisherige Schlüssel bleibt aktiv. Das optionale Feld `market` enthält die Sprachwahl und je Stand Startwert, Zähler und Schritt. Alte V1-/V2-Exporte bleiben lesbar. Ein Import ersetzt weiterhin nach Bestätigung den gesamten Stand inklusive Marktplatz.
+
+**Update auf dem iPad** Vorab im Elternbereich den Spielstand exportieren. Das vorhandene Symbol online öffnen, „Neue Version · jetzt laden“ antippen und die Offline-Bereitschaft abwarten. Im Elternbereich Version 2.1.0 prüfen. Keine Website-Daten löschen. Die Sicherung im Browser geht beim Löschen ebenfalls verloren.
+
+**Veröffentlichung** Den geprüften Branch in main mergen und die bestehende GitHub-Pages-Veröffentlichung abwarten. Kein Build. Die folgenden V2.0-Hinweise dokumentieren die frühere Umstellung. [Entwicklungsauftrag](PATCHPROMPT.md)
+
+Zusätzliche Tests mit Node und extern bereitgestelltem Playwright
+
+```sh
+node tests/market.test.js
+node tests/market-browser.test.cjs
+```
+
 ## Version 2.0.0 – auf der bestehenden V1 aufgebaut
 
 Fino bleibt der Fuchs. Die Startseite, fünf Welten, Abenteuerkarte, drei Level je Welt, Sterne, Schätze und alle bisherigen Plus-/Minus-Funktionen bleiben bestehen. Die stabile V1-Basis ist Commit `f4e82ebf5670f323a6bf7196e3b417f687ee9965` in `Voxxxyn/Mathe-Abenteuer-Fino`. V2 wird auf `v2-development` entwickelt; der Pull Request wird separat vom Nutzer geprüft und gemergt.

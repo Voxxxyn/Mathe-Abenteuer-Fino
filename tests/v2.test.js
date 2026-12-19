@@ -22,7 +22,7 @@ const writes=storage.writes.length;same(M.load(storage).migrated,false,'once onl
 const quota=new Storage({[M.STORAGE.legacy]:fixture});quota.setItem=()=>{throw Error('quota');};rejects(()=>M.load(quota),'backup failure');same(quota.getItem(M.STORAGE.current),null,'no replacement without backup');
 for(const bad of [null,{}, {...v1,version:99},{...v1,points:-1},{...v1,items:[]},{...v1,completed:{14:3}},{...v1,stats:{solved:0}}, {...v1,settings:{range:100}}, {...v1,session:{...v1.session,question:{...v1.session.question,answer:9}}}, JSON.parse('{"version":2,"__proto__":{}}')]) rejects(()=>M.validate(bad),'invalid import');
 const corrupt=new Storage({[M.STORAGE.legacy]:'broken'});rejects(()=>M.load(corrupt),'corrupt load');same(corrupt.writes.length,0,'corrupt never overwritten');
-const exportFile=M.exportSave(loaded.state,new Date('2026-10-03T10:00:00Z'));same(exportFile.appVersion,'2.0.0','version');same(exportFile.exportedAt,'2026-10-03T10:00:00.000Z','date');
+const exportFile=M.exportSave(loaded.state,new Date('2026-10-03T10:00:00Z'));same(exportFile.appVersion,'2.1.0','version');same(exportFile.exportedAt,'2026-10-03T10:00:00.000Z','date');
 const current=storage.getItem(M.STORAGE.current);same(M.importSave(storage,exportFile,loaded.state),loaded.state,'export import');same(storage.getItem(M.STORAGE.importBackup),current,'import backup');
 const importFailure=new Storage({[M.STORAGE.current]:current});importFailure.setItem=()=>{throw Error('quota');};rejects(()=>M.importSave(importFailure,exportFile,loaded.state),'import backup failure');same(importFailure.getItem(M.STORAGE.current),current,'failed import preserves original');
 const imported=M.importSave(new Storage(),v1,M.fresh());same(imported.points,v1.points,'v1 import migration');

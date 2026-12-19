@@ -11,7 +11,7 @@ function app(data={}) {
  w.matchMedia=()=>({get matches(){return systemDark;},addEventListener:(event,fn)=>{colorListener=fn;}});
  w.URL.createObjectURL=blob=>{downloads.push(blob.parts.join(''));return 'blob:test';};w.URL.revokeObjectURL=()=>{};w.Blob=class{constructor(parts){this.parts=parts;}};w.HTMLAnchorElement.prototype.click=()=>{};
  for(const [k,v] of Object.entries(data))w.localStorage.setItem(k,v);
- w.addEventListener('error',e=>errors.push(e.message));for(const f of ['version.js','core.js','app.js'])w.eval(fs.readFileSync(path.join(dir,f),'utf8'));
+ w.addEventListener('error',e=>errors.push(e.message));for(const f of ['version.js','market.js','core.js','app.js'])w.eval(fs.readFileSync(path.join(dir,f),'utf8'));
  const click=s=>{const el=d.querySelector(s);assert.ok(el,'missing '+s);el.click();}, submit=s=>d.querySelector(s).dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
  const saved=()=>JSON.parse(w.localStorage.getItem('funkelpfad-v2'));
  const parents=()=>{click('#parent');d.querySelector('#gate-answer').value='56';submit('#gate-form');};
@@ -23,7 +23,7 @@ function app(data={}) {
 (async()=>{
  const legacy=fs.readFileSync(path.join(dir,'tests/fixtures/v1-realistic.json'),'utf8'), a=app({'funkelpfad-v1':legacy}), {d,w,click,submit,saved,parents,advance,hide,solve}=a;
  equal(saved().points,JSON.parse(legacy).points,'migration points');equal(w.localStorage.getItem('funkelpfad-v1-backup-before-v2'),legacy,'backup');
- parents();check(d.querySelector('#main').textContent.includes('Version 2.0.0'),'version visible');d.querySelector('[name=theme]').value='system';submit('#settings-form');a.setSystemDark(true);equal(d.documentElement.dataset.theme,'dark','system dark');a.setSystemDark(false);equal(d.documentElement.dataset.theme,'light','system light');d.querySelector('[name=theme]').value='dark';submit('#settings-form');equal(d.documentElement.dataset.theme,'dark','instant theme');
+ parents();check(d.querySelector('#main').textContent.includes('Version 2.1.0'),'version visible');d.querySelector('[name=theme]').value='system';submit('#settings-form');a.setSystemDark(true);equal(d.documentElement.dataset.theme,'dark','system dark');a.setSystemDark(false);equal(d.documentElement.dataset.theme,'light','system light');d.querySelector('[name=theme]').value='dark';submit('#settings-form');equal(d.documentElement.dataset.theme,'dark','instant theme');
  click('[data-area=tables]');check(d.querySelector('#training-form'),'child switch');click('[data-select-tables=none]');d.querySelector('[name=tables][value="8"]').checked=true;
  d.querySelector('[name=layout]').value='rows';d.querySelector('[name=row]').value='8';d.querySelector('[name=rowOp]').value='div';d.querySelector('[name=tempo]').value='stopwatch';click('[data-action=training-start]');check(d.querySelector('#dialog').open,'old round prompt');click('[data-action=training-replace]');
  equal(d.querySelectorAll('.row-task').length,10,'all ten inputs');const input=d.querySelector('#row-0');equal(input.getAttribute('inputmode'),'numeric','native keyboard hint');equal(input.getAttribute('autocorrect'),'off','no autocorrect');check(!d.querySelector('.keypad'),'no keypad in rows');

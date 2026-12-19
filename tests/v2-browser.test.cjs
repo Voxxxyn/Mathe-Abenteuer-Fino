@@ -29,7 +29,7 @@ const server=http.createServer((req,res)=>{
  await page.locator('[data-area=tables]').waitFor();
  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('funkelpfad-v2')));
  let s=await saved();check(s.version===2,'V2 loaded');check(s.points===JSON.parse(before).points,'points survive update');check(JSON.stringify(s.completed)===JSON.stringify(JSON.parse(before).completed),'levels survive');check(await page.evaluate(()=>localStorage.getItem('funkelpfad-v1-backup-before-v2'))===before,'exact migration backup');
- const cacheKeys=await page.evaluate(()=>caches.keys());check(cacheKeys.some(k=>k.endsWith('v2.0.0'))&&!cacheKeys.some(k=>k.endsWith('v1.0.3')),'cache upgraded');
+ const cacheKeys=await page.evaluate(()=>caches.keys());check(cacheKeys.some(k=>k.endsWith('v2.1.0'))&&!cacheKeys.some(k=>k.endsWith('v1.0.3')),'cache upgraded');
  async function parents(){await page.locator('#parent').click();await page.locator('#gate-answer').fill('56');await page.locator('#gate-form button').click();}
  await parents();await page.locator('[name=theme]').selectOption('dark');await page.locator('[name=tempo]').selectOption('off');await page.locator('#settings-form button[type=submit]').click();
  check(await page.locator('html').getAttribute('data-theme')==='dark','dark immediate');await page.reload();check(await page.locator('html').getAttribute('data-theme')==='dark','dark reload');
